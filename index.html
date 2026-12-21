@@ -145,6 +145,7 @@
 <img class="side l" src='rasmlar/fon_chap.png' alt="">
 <img class="side r" src='rasmlar/fon_ong.png' alt="">
 <div class="ground"></div>
+<audio id="bgm" src='rasmlar/jingle_bells.mp3' loop preload="auto"></audio>
 <button id="music" class="off" type="button" aria-label="Musiqani yoqish" title="Musiqa">♪</button>
 <canvas id="snow"></canvas>
 
@@ -196,118 +197,29 @@
 
 
   // ===================== MUSIQA =====================
-  // "Jingle Bells" (J. Pierpont, 1857 — umumiy mulk) kuyi, brauzerning o'zida sintez qilinadi:
-  // musiqa qutisi ovozi + qo'ng'iroqchalar (chana qo'ng'irog'i) + yumshoq akkordlar + bas + aks-sado.
-  const NOTE = n => { const m = {C:0,D:2,E:4,F:5,G:7,A:9,B:11}; const o = +n.slice(-1);
-    return 440 * Math.pow(2, (m[n[0]] + (n[1] === '#' ? 1 : 0) + (o + 1) * 12 - 69) / 12); };
-  const VERSE = [
-    ['G4',1],['E5',1],['D5',1],['C5',1], ['G4',3],['G4',.5],['G4',.5], ['G4',1],['E5',1],['D5',1],['C5',1], ['A4',4],
-    ['A4',1],['F5',1],['E5',1],['D5',1], ['B4',4], ['G5',1],['G5',1],['F5',1],['D5',1], ['E5',4],
-    ['G4',1],['E5',1],['D5',1],['C5',1], ['G4',4], ['G4',1],['E5',1],['D5',1],['C5',1], ['A4',3],['A4',1],
-    ['A4',1],['F5',1],['E5',1],['D5',1], ['G5',1],['G5',1],['G5',1],['G5',1], ['A5',1],['G5',1],['F5',1],['D5',1], ['C5',2],['G5',2]];
-  const CHORUS = (end) => [
-    ['E5',1],['E5',1],['E5',2], ['E5',1],['E5',1],['E5',2], ['E5',1],['G5',1],['C5',1.5],['D5',.5], ['E5',4],
-    ['F5',1],['F5',1],['F5',1.5],['F5',.5], ['F5',1],['E5',1],['E5',1],['E5',.5],['E5',.5],
-    ...(end ? [['G5',1],['G5',1],['F5',1],['D5',1], ['C5',4]]
-            : [['E5',1],['D5',1],['D5',1],['E5',1], ['D5',2],['G5',2]])];
-  const MELODY = [...VERSE, ...CHORUS(false), ...CHORUS(true)];
-  // har takt (4 zarb) uchun akkord
-  const CH = {C:['C3','E3','G3'], F:['F3','A3','C4'], G:['G2','B2','D3'], G7:['G2','B2','F3'], D7:['D3','F#3','C4']};
-  const BARS = ['C','C','C','F','F','G','G7','C', 'C','C','C','F','F','G','G7','C',
-                'C','C','C','C','F','C','D7','G7', 'C','C','C','C','F','C','G7','C'];
-  const BEAT = 0.34, LOOP = MELODY.reduce((s, [, b]) => s + b, 0) * BEAT + .9;
-  let ac = null, master, wet, playing = false, timer = null, loopStart = 0, nextLoop = 0;
-  function impulse(sec) {
-    const len = ac.sampleRate * sec, buf = ac.createBuffer(2, len, ac.sampleRate);
-    for (let c = 0; c < 2; c++) { const d = buf.getChannelData(c);
-      for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 2.6); }
-    return buf;
-  }
-  function setup() {
-    ac = new (window.AudioContext || window.webkitAudioContext)();
-    master = ac.createGain(); master.gain.value = 0; master.connect(ac.destination);
-    const rev = ac.createConvolver(); rev.buffer = impulse(3);
-    wet = ac.createGain(); wet.gain.value = .45; wet.connect(rev); rev.connect(master);
-  }
-  function out(node, dry = 1) { const g = ac.createGain(); g.gain.value = dry; node.connect(g); g.connect(master); node.connect(wet); }
-  // musiqa qutisi: asosiy ton + yuqori garmonikalar, tez hujum, uzun so'nish
-  function chime(f, t, v = .22) {
-    const g = ac.createGain(); g.gain.setValueAtTime(0, t);
-    g.gain.linearRampToValueAtTime(v, t + .006); g.gain.exponentialRampToValueAtTime(.0008, t + 1.7);
-    [[1, 1], [2, .28], [4.01, .08], [6.02, .03]].forEach(([m, a]) => {
-      const o = ac.createOscillator(), og = ac.createGain();
-      o.type = 'sine'; o.frequency.value = f * m; og.gain.value = a;
-      o.connect(og); og.connect(g); o.start(t); o.stop(t + 1.8);
-    });
-    out(g, .9);
-  }
-  function pad(notes, t, d) {
-    const g = ac.createGain(), lp = ac.createBiquadFilter();
-    lp.type = 'lowpass'; lp.frequency.value = 900;
-    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.05, t + .35);
-    g.gain.setValueAtTime(.05, t + d - .3); g.gain.linearRampToValueAtTime(0, t + d + .4);
-    notes.forEach((n, i) => { const o = ac.createOscillator(); o.type = 'triangle';
-      o.frequency.value = NOTE(n); o.detune.value = (i - 1) * 4; o.connect(lp); o.start(t); o.stop(t + d + .5); });
-    lp.connect(g); out(g, .8);
-  }
-  function bass(n, t, len) {
-    const o = ac.createOscillator(), g = ac.createGain(); o.type = 'sine'; o.frequency.value = NOTE(n) / 2;
-    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.13, t + .02); g.gain.exponentialRampToValueAtTime(.001, t + len);
-    o.connect(g); o.start(t); o.stop(t + len + .1); out(g, 1);
-  }
-  // chana qo'ng'irog'i: yuqori chastotali shovqin portlashi
-  let noiseBuf = null;
-  function bell(t, v) {
-    if (!noiseBuf) { noiseBuf = ac.createBuffer(1, ac.sampleRate * .2, ac.sampleRate);
-      const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; }
-    const s = ac.createBufferSource(), hp = ac.createBiquadFilter(), bp = ac.createBiquadFilter(), g = ac.createGain();
-    s.buffer = noiseBuf; hp.type = 'highpass'; hp.frequency.value = 6500; bp.type = 'peaking'; bp.frequency.value = 9000; bp.gain.value = 8;
-    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t + .004); g.gain.exponentialRampToValueAtTime(.001, t + .16);
-    s.connect(hp); hp.connect(bp); bp.connect(g); s.start(t); s.stop(t + .2);
-    const dg = ac.createGain(); dg.gain.value = 1; g.connect(dg); dg.connect(master);
-  }
-  function scheduleLoop(t0) {           // bitta to'liq aylanishni rejalashtiradi
-    let t = t0;
-    for (const [n, b] of MELODY) { chime(NOTE(n), t); t += b * BEAT; }
-    BARS.forEach((c, i) => {
-      const tt = t0 + i * 4 * BEAT, ch = CH[c];
-      pad(ch, tt, 4 * BEAT);
-      bass(ch[0], tt, BEAT * 1.8); bass(ch[2], tt + 2 * BEAT, BEAT * 1.8);
-      for (let k = 0; k < 8; k++) bell(tt + k * BEAT / 2, k % 4 === 2 ? .09 : (k % 2 ? .025 : .045));
-    });
-  }
-  function startMusic() {
-    try {
-      if (!ac) setup();
-      ac.resume();
-      if (!playing) {
-        playing = true;
-        master.gain.cancelScheduledValues(ac.currentTime);
-        master.gain.setTargetAtTime(1.1, ac.currentTime, .4);
-        if (nextLoop < ac.currentTime + .1) { nextLoop = ac.currentTime + .15; }
-        const tick = () => { while (nextLoop < ac.currentTime + 2) { scheduleLoop(nextLoop); nextLoop += LOOP; } };
-        tick(); timer = setInterval(tick, 500);
-      }
-      setBtn();
-    } catch (e) { console.warn('Musiqa ishga tushmadi:', e); }
-  }
-  function stopMusic() {
-    if (!ac) return; playing = false; clearInterval(timer);
-    master.gain.cancelScheduledValues(ac.currentTime);
-    master.gain.setTargetAtTime(0, ac.currentTime, .25);
-    // allaqachon rejalashtirilgan notalar jim o'tadi; keyingi yoqishda kuy boshidan boshlanadi
-    setTimeout(() => { if (!playing) { ac.suspend(); nextLoop = 0; } }, 1200);
-    setBtn();
-  }
+  // "Jingle Bells" (J. Pierpont, 1857 — umumiy mulk), musiqa qutisi ovozida oldindan yozib olingan MP3.
+  // Oddiy <audio> pleyer telefonlarda (iPhone ovozsiz rejimida ham) ishonchli ishlaydi.
+  const bgm = document.getElementById('bgm');
+  bgm.volume = .85;
+  let playing = false;
   const mbtn = document.getElementById('music');
   function setBtn() {
     mbtn.className = playing ? 'on' : 'off';
     mbtn.setAttribute('aria-label', playing ? 'Musiqani oʻchirish' : 'Musiqani yoqish');
   }
+  function startMusic() {
+    const p = bgm.play();                       // faqat bosish ichida chaqiriladi (brauzer talabi)
+    playing = true; setBtn();
+    if (p && p.catch) p.catch(e => { playing = false; setBtn(); console.warn('Musiqa ishga tushmadi:', e); });
+  }
+  function stopMusic() { bgm.pause(); playing = false; setBtn(); }
+  bgm.addEventListener('pause', () => { if (playing && !bgm.ended) { playing = false; setBtn(); } });
+  // sahifadan chiqib ketilganda (boshqa ilovaga o'tilganda) musiqani to'xtatish
+  document.addEventListener('visibilitychange', () => { if (document.hidden && playing) stopMusic(); });
   mbtn.addEventListener('click', e => { e.stopPropagation(); playing ? stopMusic() : startMusic(); });
   // karta birinchi marta ochilganda musiqa o'zi boshlanadi
   let autoStarted = false;
-  card.addEventListener('click', () => { if (!autoStarted) { autoStarted = true; startMusic(); } });
+  card.addEventListener('click', () => { if (!autoStarted) { autoStarted = true; if (!playing) startMusic(); } });
 
   // --- yog'ayotgan qor
   const cv = document.getElementById('snow'), ctx = cv.getContext('2d');
