@@ -1,0 +1,335 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Yangi yilingiz muborak!</title>
+<meta name="claude:search" content="Hamkor universitetlarga yoʻllangan interaktiv Yangi yil tabrik kartasi (oʻzbek tilida). Muqova ikki eshikdek oʻrtadan ochiladi, ichida tabrik xati va yonib turuvchi oltin archa yonma-yon turadi. Koʻk bayramona fon, yogʻayotgan qor va musiqa qutisi ovozidagi Jingle Bells kuyi.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Great+Vibes&family=Marck+Script&family=Didact+Gothic&family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&display=swap" rel="stylesheet">
+<style>
+  :root{
+    /* bitta betning o'lchami: ochilganda ikki bet ekranga sig'ishi kerak */
+    --h: min(88vh, calc(46vw / 0.7071));
+    --w: calc(var(--h) * 0.7071);
+    --cut: 0.548;                 /* muqova shu chiziqdan (qizil chiziq) ikkiga ochiladi */
+    --gold:#E9C46A; --cream:#F4F1EA;
+    --t: 2.2s;
+    --ease: cubic-bezier(.45,.05,.2,1);   /* silliq boshlanib, silliq to'xtaydi */
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%}
+  body{
+    background:radial-gradient(ellipse 60% 70% at 50% 45%, #22377f 0%, #192b6b 70%);
+    overflow:hidden; display:flex; align-items:center; justify-content:center;
+    font-family:'Cormorant Garamond', Cambria, Georgia, serif;
+    -webkit-tap-highlight-color: transparent;
+  }
+  #snow{position:fixed;inset:0;pointer-events:none;z-index:0}
+
+  /* ---------- FON: bezaklar ekranning chap va o'ng chetiga mahkamlangan ---------- */
+  .side{position:fixed;top:0;height:100vh;width:auto;z-index:0;pointer-events:none;user-select:none}
+  .side.l{left:0} .side.r{right:0}
+  .tall{position:fixed;inset:0;z-index:0;display:none;pointer-events:none;background:url('rasmlar/fon_tik.jpg') center/cover no-repeat}
+  .ground{position:fixed;left:0;right:0;bottom:0;height:6vh;z-index:0;pointer-events:none;
+    background:linear-gradient(180deg,rgba(225,234,255,0),rgba(225,234,255,.75))}
+  /* tor (telefon) ekranda butun rasm ishlatiladi */
+  @media (max-aspect-ratio: 4/5){ .side,.ground{display:none} .tall{display:block} }
+
+  /* ---------- KARTA ---------- */
+  .card{
+    position:relative; z-index:1; width:calc(var(--w) * 2); height:var(--h);
+    perspective:calc(var(--w) * 2.6); cursor:pointer;
+  }
+
+  /* ichki yoyilma: ikki bet yonma-yon (yopiqda faqat o'rtasi, muqova ortida) */
+  .spread{position:absolute;inset:0;display:flex;
+    opacity:0;transform:scale(.94);will-change:opacity,transform;
+    transition:opacity 1s ease, transform 1.8s var(--ease)}
+  /* bitta harakat: eshiklar ochilayotganda ichki ikki bet bir vaqtda asta paydo bo'ladi */
+  .card.open .spread{opacity:1;transform:none;transition:opacity 1.3s ease .25s, transform 1.8s var(--ease)}
+  .page{position:relative;width:var(--w);height:var(--h);overflow:hidden}
+  .left{background:#071027 url('rasmlar/xat_foni.jpg') center/cover no-repeat;border-radius:4px 0 0 4px}
+  .right{background:#071027 url('rasmlar/archa.jpg') center/cover no-repeat;border-radius:0 4px 4px 0}
+  .spread::after{content:"";position:absolute;top:0;bottom:0;left:calc(50% - 8px);width:16px;
+    background:linear-gradient(90deg,transparent,rgba(0,0,0,.5),transparent);pointer-events:none}
+
+  /* muqova eshiklari: qizil chiziqdan ikki tomonga silliq ochiladi */
+  .door{position:absolute;top:0;height:var(--h);z-index:2;
+    transform-style:preserve-3d;-webkit-transform-style:preserve-3d;will-change:transform;
+    transition:transform 1.8s var(--ease)}
+  .door.l{left:calc(var(--w) * .5); width:calc(var(--w) * var(--cut)); transform-origin:left center}
+  .door.r{left:calc(var(--w) * (.5 + var(--cut))); width:calc(var(--w) * (1 - var(--cut))); transform-origin:right center}
+  .card.open .door.l{transform:rotateY(-110deg)}
+  .card.open .door.r{transform:rotateY(110deg)}
+  /* eshikning old (muqova) va orqa (ichki) tomonlari */
+  .door i{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden;
+    box-shadow:0 20px 60px rgba(0,0,0,.6);
+    /* yopilish: darhol ko'rinadi */
+    transition:opacity .6s ease}
+  .door .f{background-image:url('rasmlar/muqova.jpg');background-size:var(--w) var(--h);background-repeat:no-repeat}
+  .door.l .f{background-position:0 0;border-radius:4px 0 0 4px}
+  /* muqovadagi logotip va yozuv (tilga qarab) */
+  .logo{position:absolute;left:calc(var(--w) * .031);top:calc(var(--h) * .035);width:calc(var(--w) * .19);height:auto}
+  .ctext{position:absolute;left:calc(var(--w) * .265);bottom:calc(var(--h) * .19);height:calc(var(--h) * .66);
+    writing-mode:vertical-rl;transform:rotate(180deg);font-family:'Didact Gothic','Century Gothic',sans-serif;
+    font-style:normal;color:#dfe2ec;text-shadow:0 0 8px rgba(255,255,255,.35),0 1px 2px rgba(0,0,0,.6);white-space:nowrap}
+  .ctext b{display:block;font-weight:400;font-size:calc(var(--w) * var(--big,.125));line-height:1.05;letter-spacing:.01em}
+  .ctext span{display:block;font-size:calc(var(--w) * var(--small,.054));line-height:1.6;color:#c9cdda;
+    padding-inline-start:calc(var(--h) * .09);letter-spacing:.03em}
+  .door.r .f{background-position:calc(var(--w) * var(--cut) * -1) 0;border-radius:0 4px 4px 0}
+  .door .b{transform:rotateY(180deg);background:linear-gradient(180deg,#141d45,#0b1230);
+    border:1px solid rgba(233,196,106,.35)}
+  /* burilganda tushadigan soya */
+  .door .f::after{content:"";position:absolute;inset:0;opacity:0;transition:opacity var(--t) var(--ease)}
+  .door.l .f::after{background:linear-gradient(90deg,rgba(0,0,0,.1),rgba(0,0,0,.7))}
+  .door.r .f::after{background:linear-gradient(270deg,rgba(0,0,0,.1),rgba(0,0,0,.7))}
+  .card.open .door .f::after{opacity:1}
+  /* ochilish: oxirida eshiklar asta eriydi */
+  .card.open .door i{opacity:0;transition:opacity .9s ease .45s}
+
+  .door i{font-style:normal}
+  .ctext span:empty{display:none}
+  .hint{position:absolute;left:50%;bottom:4%;transform:translateX(-50%);white-space:nowrap;z-index:3;
+    padding:.5em 1.3em;border-radius:999px;background:rgba(11,18,48,.6);color:#F3E2B3;pointer-events:none;
+    font-style:italic;font-size:calc(var(--w) * .038);animation:pulse 1.8s ease-in-out infinite;transition:opacity .3s}
+  .card.open .hint{opacity:0!important;animation:none}
+  @keyframes pulse{0%,100%{opacity:.35}50%{opacity:1}}
+
+  /* ---------- TABRIK XATI ---------- */
+  .letter{position:absolute;left:9%;right:9%;top:27%;bottom:20%;color:var(--cream);text-align:center;
+    text-shadow:0 2px 6px rgba(0,0,0,.7)}
+  html[lang=ru] .letter h1{font-family:'Marck Script',cursive!important}
+  .letter h1{font-family:'Great Vibes',cursive;font-weight:400;color:var(--gold);
+    font-size:calc(var(--w) * .084);line-height:1.1;margin-bottom:.3em;white-space:nowrap}
+  .letter .to{color:var(--gold);font-weight:600;font-size:calc(var(--w) * .04);margin-bottom:.5em}
+  .letter p{font-size:calc(var(--w) * .036);line-height:1.32;text-align:center;text-wrap:pretty;margin-bottom:.6em}
+  .letter .sign{margin-top:.8em;font-size:calc(var(--w) * .036);font-style:italic;text-align:center}
+  .letter .sign b{display:block;color:var(--gold);font-weight:600}
+  .letter > *{opacity:0;transform:translateY(12px);transition:opacity 1.2s ease, transform 1.2s var(--ease)}
+  .card.open .letter > *{opacity:1;transform:none}
+  .card.open .letter > *:nth-child(1){transition-delay:1.3s}
+  .card.open .letter > *:nth-child(2){transition-delay:1.65s}
+  .card.open .letter > *:nth-child(3){transition-delay:2s}
+  .card.open .letter > *:nth-child(4){transition-delay:2.35s}
+  .card.open .letter > *:nth-child(5){transition-delay:2.7s}
+
+  /* ---------- YONIB TURUVCHI ARCHA ---------- */
+  .glow{position:absolute;inset:0;background:url('rasmlar/archa_nuri.png') center/cover no-repeat;
+    animation:blink 1.6s ease-in-out infinite}
+  @keyframes blink{0%,100%{opacity:.1;filter:brightness(1)}50%{opacity:1;filter:brightness(1.6)}}
+  .spark{position:absolute;background:url('rasmlar/uchqun.png') center/contain no-repeat;
+    transform:translate(-50%,-50%) scale(.2);opacity:0;
+    animation:twinkle var(--d,1.2s) ease-in-out var(--delay,0s) infinite}
+  @keyframes twinkle{0%,100%{opacity:0;transform:translate(-50%,-50%) scale(.2) rotate(0)}
+                     50%{opacity:1;transform:translate(-50%,-50%) scale(1) rotate(45deg)}}
+  .star{animation-name:starPulse}
+  @keyframes starPulse{0%,100%{opacity:.5;transform:translate(-50%,-50%) scale(.75)}
+                       50%{opacity:1;transform:translate(-50%,-50%) scale(1.15)}}
+
+  /* ---------- MUSIQA TUGMASI ---------- */
+  #music{position:fixed;top:16px;right:16px;z-index:5;width:48px;height:48px;border-radius:50%;
+    border:1px solid rgba(233,196,106,.6);background:rgba(11,18,48,.7);color:var(--gold);
+    font-size:22px;line-height:1;cursor:pointer;display:grid;place-items:center;
+    box-shadow:0 4px 16px rgba(0,0,0,.4);transition:transform .2s, background .2s}
+  #music:hover{transform:scale(1.08)}
+  #music:focus-visible{outline:2px solid var(--gold);outline-offset:3px}
+  #music.on{animation:beat .68s ease-in-out infinite}
+  #music.off::after{content:"";position:absolute;width:26px;height:2px;background:var(--gold);transform:rotate(-45deg)}
+  @keyframes beat{0%,100%{box-shadow:0 0 0 0 rgba(233,196,106,.45)}50%{box-shadow:0 0 0 10px rgba(233,196,106,0)}}
+</style>
+</head>
+<body>
+<div class="tall"></div>
+<img class="side l" src='rasmlar/fon_chap.png' alt="">
+<img class="side r" src='rasmlar/fon_ong.png' alt="">
+<div class="ground"></div>
+<button id="music" class="off" type="button" aria-label="Musiqani yoqish" title="Musiqa">♪</button>
+<canvas id="snow"></canvas>
+
+<div class="card" id="card" role="button" tabindex="0" aria-label="Kartani ochish">
+  <!-- ichki ikki bet -->
+  <div class="spread">
+    <div class="page left">
+      <div class="letter">
+        <h1>Yangi yilingiz muborak!</h1>
+        <div class="to">Hurmatli hamkorlar!</div>
+        <p>Jizzax politexnika instituti jamoasi nomidan Sizni va jamoangizni kirib kelayotgan 2027-yil bilan chin qalbdan qutlaymiz.</p>
+        <p>Taʼlim va ilm-fan yoʻlidagi samarali hamkorligingiz hamda doimiy koʻmagingiz uchun chuqur minnatdorlik bildiramiz. Yangi yil oʻrtamizdagi doʻstlik va hamkorlik rishtalarini yanada mustahkamlab, Sizga sihat-salomatlik, xotirjamlik va ulkan muvaffaqiyatlar olib kelsin!</p>
+        <div class="sign">Chuqur hurmat bilan,<b>Jizzax politexnika instituti</b></div>
+      </div>
+    </div>
+    <div class="page right" id="tree">
+      <div class="glow"></div>
+    </div>
+  </div>
+
+  <!-- muqova: ikki eshik -->
+  <div class="door l"><i class="f"><img class="logo" src='rasmlar/logo.png' alt="Jizzax politexnika instituti logotipi"><span class="ctext" style="--big:.125"><b>Yangi yilingiz</b><span>muborak boʻlsin!</span></span></i><i class="b"></i></div>
+  <div class="door r"><i class="f"></i><i class="b"></i></div>
+  <div class="hint">✦ Kartani ochish uchun bosing ✦</div>
+</div>
+
+<script>
+  // --- karta: bosilganda ochiladi / yopiladi
+  const card = document.getElementById('card');
+  const toggle = () => card.classList.toggle('open');
+  card.addEventListener('click', toggle);
+  card.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggle(); } });
+
+  // --- archadagi uchqunlar (x, y foizda; o'lcham bet kengligiga nisbatan)
+  const tree = document.getElementById('tree');
+  const pts = [[49,7.5,.30,'star'],[47,20,.10],[53,27,.09],[43,33,.11],[58,36,.09],[38,43,.11],[62,45,.11],
+               [49,40,.12],[33,52,.10],[67,53,.10],[45,55,.11],[56,58,.11],[27,61,.09],[73,62,.09],
+               [40,64,.11],[60,66,.11],[50,68,.13],[30,68,.08],[70,69,.08],[52,47,.09],[44,24,.07],[55,15,.07]];
+  pts.forEach(([x, y, s, cls]) => {
+    const el = document.createElement('div');
+    el.className = 'spark' + (cls ? ' ' + cls : '');
+    el.style.left = x + '%'; el.style.top = y + '%';
+    el.style.width = el.style.height = `calc(var(--w) * ${s})`;
+    el.style.setProperty('--d', cls ? '1.6s' : (0.9 + Math.random() * 1.1).toFixed(2) + 's');
+    el.style.setProperty('--delay', (-Math.random() * 2).toFixed(2) + 's');
+    tree.appendChild(el);
+  });
+
+
+
+  // ===================== MUSIQA =====================
+  // "Jingle Bells" (J. Pierpont, 1857 — umumiy mulk) kuyi, brauzerning o'zida sintez qilinadi:
+  // musiqa qutisi ovozi + qo'ng'iroqchalar (chana qo'ng'irog'i) + yumshoq akkordlar + bas + aks-sado.
+  const NOTE = n => { const m = {C:0,D:2,E:4,F:5,G:7,A:9,B:11}; const o = +n.slice(-1);
+    return 440 * Math.pow(2, (m[n[0]] + (n[1] === '#' ? 1 : 0) + (o + 1) * 12 - 69) / 12); };
+  const VERSE = [
+    ['G4',1],['E5',1],['D5',1],['C5',1], ['G4',3],['G4',.5],['G4',.5], ['G4',1],['E5',1],['D5',1],['C5',1], ['A4',4],
+    ['A4',1],['F5',1],['E5',1],['D5',1], ['B4',4], ['G5',1],['G5',1],['F5',1],['D5',1], ['E5',4],
+    ['G4',1],['E5',1],['D5',1],['C5',1], ['G4',4], ['G4',1],['E5',1],['D5',1],['C5',1], ['A4',3],['A4',1],
+    ['A4',1],['F5',1],['E5',1],['D5',1], ['G5',1],['G5',1],['G5',1],['G5',1], ['A5',1],['G5',1],['F5',1],['D5',1], ['C5',2],['G5',2]];
+  const CHORUS = (end) => [
+    ['E5',1],['E5',1],['E5',2], ['E5',1],['E5',1],['E5',2], ['E5',1],['G5',1],['C5',1.5],['D5',.5], ['E5',4],
+    ['F5',1],['F5',1],['F5',1.5],['F5',.5], ['F5',1],['E5',1],['E5',1],['E5',.5],['E5',.5],
+    ...(end ? [['G5',1],['G5',1],['F5',1],['D5',1], ['C5',4]]
+            : [['E5',1],['D5',1],['D5',1],['E5',1], ['D5',2],['G5',2]])];
+  const MELODY = [...VERSE, ...CHORUS(false), ...CHORUS(true)];
+  // har takt (4 zarb) uchun akkord
+  const CH = {C:['C3','E3','G3'], F:['F3','A3','C4'], G:['G2','B2','D3'], G7:['G2','B2','F3'], D7:['D3','F#3','C4']};
+  const BARS = ['C','C','C','F','F','G','G7','C', 'C','C','C','F','F','G','G7','C',
+                'C','C','C','C','F','C','D7','G7', 'C','C','C','C','F','C','G7','C'];
+  const BEAT = 0.34, LOOP = MELODY.reduce((s, [, b]) => s + b, 0) * BEAT + .9;
+  let ac = null, master, wet, playing = false, timer = null, loopStart = 0, nextLoop = 0;
+  function impulse(sec) {
+    const len = ac.sampleRate * sec, buf = ac.createBuffer(2, len, ac.sampleRate);
+    for (let c = 0; c < 2; c++) { const d = buf.getChannelData(c);
+      for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 2.6); }
+    return buf;
+  }
+  function setup() {
+    ac = new (window.AudioContext || window.webkitAudioContext)();
+    master = ac.createGain(); master.gain.value = 0; master.connect(ac.destination);
+    const rev = ac.createConvolver(); rev.buffer = impulse(3);
+    wet = ac.createGain(); wet.gain.value = .45; wet.connect(rev); rev.connect(master);
+  }
+  function out(node, dry = 1) { const g = ac.createGain(); g.gain.value = dry; node.connect(g); g.connect(master); node.connect(wet); }
+  // musiqa qutisi: asosiy ton + yuqori garmonikalar, tez hujum, uzun so'nish
+  function chime(f, t, v = .22) {
+    const g = ac.createGain(); g.gain.setValueAtTime(0, t);
+    g.gain.linearRampToValueAtTime(v, t + .006); g.gain.exponentialRampToValueAtTime(.0008, t + 1.7);
+    [[1, 1], [2, .28], [4.01, .08], [6.02, .03]].forEach(([m, a]) => {
+      const o = ac.createOscillator(), og = ac.createGain();
+      o.type = 'sine'; o.frequency.value = f * m; og.gain.value = a;
+      o.connect(og); og.connect(g); o.start(t); o.stop(t + 1.8);
+    });
+    out(g, .9);
+  }
+  function pad(notes, t, d) {
+    const g = ac.createGain(), lp = ac.createBiquadFilter();
+    lp.type = 'lowpass'; lp.frequency.value = 900;
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.05, t + .35);
+    g.gain.setValueAtTime(.05, t + d - .3); g.gain.linearRampToValueAtTime(0, t + d + .4);
+    notes.forEach((n, i) => { const o = ac.createOscillator(); o.type = 'triangle';
+      o.frequency.value = NOTE(n); o.detune.value = (i - 1) * 4; o.connect(lp); o.start(t); o.stop(t + d + .5); });
+    lp.connect(g); out(g, .8);
+  }
+  function bass(n, t, len) {
+    const o = ac.createOscillator(), g = ac.createGain(); o.type = 'sine'; o.frequency.value = NOTE(n) / 2;
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.13, t + .02); g.gain.exponentialRampToValueAtTime(.001, t + len);
+    o.connect(g); o.start(t); o.stop(t + len + .1); out(g, 1);
+  }
+  // chana qo'ng'irog'i: yuqori chastotali shovqin portlashi
+  let noiseBuf = null;
+  function bell(t, v) {
+    if (!noiseBuf) { noiseBuf = ac.createBuffer(1, ac.sampleRate * .2, ac.sampleRate);
+      const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; }
+    const s = ac.createBufferSource(), hp = ac.createBiquadFilter(), bp = ac.createBiquadFilter(), g = ac.createGain();
+    s.buffer = noiseBuf; hp.type = 'highpass'; hp.frequency.value = 6500; bp.type = 'peaking'; bp.frequency.value = 9000; bp.gain.value = 8;
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t + .004); g.gain.exponentialRampToValueAtTime(.001, t + .16);
+    s.connect(hp); hp.connect(bp); bp.connect(g); s.start(t); s.stop(t + .2);
+    const dg = ac.createGain(); dg.gain.value = 1; g.connect(dg); dg.connect(master);
+  }
+  function scheduleLoop(t0) {           // bitta to'liq aylanishni rejalashtiradi
+    let t = t0;
+    for (const [n, b] of MELODY) { chime(NOTE(n), t); t += b * BEAT; }
+    BARS.forEach((c, i) => {
+      const tt = t0 + i * 4 * BEAT, ch = CH[c];
+      pad(ch, tt, 4 * BEAT);
+      bass(ch[0], tt, BEAT * 1.8); bass(ch[2], tt + 2 * BEAT, BEAT * 1.8);
+      for (let k = 0; k < 8; k++) bell(tt + k * BEAT / 2, k % 4 === 2 ? .09 : (k % 2 ? .025 : .045));
+    });
+  }
+  function startMusic() {
+    try {
+      if (!ac) setup();
+      ac.resume();
+      if (!playing) {
+        playing = true;
+        master.gain.cancelScheduledValues(ac.currentTime);
+        master.gain.setTargetAtTime(1.1, ac.currentTime, .4);
+        if (nextLoop < ac.currentTime + .1) { nextLoop = ac.currentTime + .15; }
+        const tick = () => { while (nextLoop < ac.currentTime + 2) { scheduleLoop(nextLoop); nextLoop += LOOP; } };
+        tick(); timer = setInterval(tick, 500);
+      }
+      setBtn();
+    } catch (e) { console.warn('Musiqa ishga tushmadi:', e); }
+  }
+  function stopMusic() {
+    if (!ac) return; playing = false; clearInterval(timer);
+    master.gain.cancelScheduledValues(ac.currentTime);
+    master.gain.setTargetAtTime(0, ac.currentTime, .25);
+    // allaqachon rejalashtirilgan notalar jim o'tadi; keyingi yoqishda kuy boshidan boshlanadi
+    setTimeout(() => { if (!playing) { ac.suspend(); nextLoop = 0; } }, 1200);
+    setBtn();
+  }
+  const mbtn = document.getElementById('music');
+  function setBtn() {
+    mbtn.className = playing ? 'on' : 'off';
+    mbtn.setAttribute('aria-label', playing ? 'Musiqani oʻchirish' : 'Musiqani yoqish');
+  }
+  mbtn.addEventListener('click', e => { e.stopPropagation(); playing ? stopMusic() : startMusic(); });
+  // karta birinchi marta ochilganda musiqa o'zi boshlanadi
+  let autoStarted = false;
+  card.addEventListener('click', () => { if (!autoStarted) { autoStarted = true; startMusic(); } });
+
+  // --- yog'ayotgan qor
+  const cv = document.getElementById('snow'), ctx = cv.getContext('2d');
+  let flakes = [];
+  function resize() {
+    cv.width = innerWidth * devicePixelRatio; cv.height = innerHeight * devicePixelRatio;
+    ctx.setTransform(devicePixelRatio, 0, 0, devicePixelRatio, 0, 0);
+    flakes = Array.from({length: Math.round(innerWidth / 9)}, () => ({
+      x: Math.random() * innerWidth, y: Math.random() * innerHeight,
+      r: .6 + Math.random() * 2.2, v: .3 + Math.random() * .9, a: Math.random() * 6.28 }));
+  }
+  function tick() {
+    ctx.clearRect(0, 0, innerWidth, innerHeight);
+    ctx.fillStyle = 'rgba(255,255,255,.9)';
+    for (const f of flakes) {
+      f.y += f.v; f.a += .01; f.x += Math.sin(f.a) * .4;
+      if (f.y > innerHeight + 5) { f.y = -5; f.x = Math.random() * innerWidth; }
+      ctx.beginPath(); ctx.arc(f.x, f.y, f.r, 0, 6.28); ctx.fill();
+    }
+    requestAnimationFrame(tick);
+  }
+  addEventListener('resize', resize); resize(); tick();
+</script>
+</body>
+</html>
