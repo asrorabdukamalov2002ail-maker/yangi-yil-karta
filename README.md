@@ -7,5 +7,6 @@ Jizzax politexnika institutining hamkor universitetlarga yoʻllanadigan interakt
 | Oʻzbekcha | `index.html` |
 | Русский | `ru.html` |
 | English | `en.html` |
+| English (faqat Happy New Year) | `new-year.html` |
 
 Rasmlar `rasmlar/` papkasida. Sayt GitHub Pages orqali ochiladi.
